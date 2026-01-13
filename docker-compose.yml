@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: oidc_idp
+      POSTGRES_USER: oidc_user
+      POSTGRES_PASSWORD: oidc_pass
+    ports:
+      - "5433:5432"
+
+  web:
+    build: .
+    command: python manage.py migrate && python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=postgresql://oidc_user:oidc_pass@db:5432/oidc_idp
+      - SECRET_KEY=your-secret-key-change-this-in-production
+      - DEBUG=True
+      - ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+
+volumes:
+  postgres_data:
